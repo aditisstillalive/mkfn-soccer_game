@@ -309,7 +309,7 @@ function runGame() {
       time,
       overlay: app.overlay && app.human,
       hud: app.screen !== 'title' && app.screen !== 'select' && !(app.screen === 'help' && !app.human),
-      hint: app.screen === 'play' && app.match.clock < 240 ? 'J pass · L through · U lob · K shoot/tackle · Shift sprint · Q switch · T tactic · mouse: click pass, right-click shoot' : null,
+      hint: app.screen === 'play' && app.match.clock < 240 ? 'J pass · L through · U lob · K shoot/tackle · Shift sprint · Q switch · T tactic · B sub · V overlay · click pass, right-click shoot' : null,
     };
     if (app.replay) {
       view.overlay = false;

@@ -122,8 +122,8 @@ export function drawSelect(ctx, setup, row) {
     }
     text(ctx, who, x + 24, y + 26, 13, '#ffd23f', 'left', 900);
     drawCrest(ctx, club, x + 70, y + 110, 76);
-    kitSwatch(ctx, club, x + 360, y + 112, 70);
-    text(ctx, club.name.toUpperCase(), x + 130, y + 86, 22, '#fff', 'left', 900);
+    kitSwatch(ctx, club, x + 384, y + 48, 48);
+    text(ctx, club.name.toUpperCase(), x + 130, y + 92, 21, '#fff', 'left', 900);
     text(ctx, `${club.town} · ${club.formation}`, x + 130, y + 114, 14, '#9fb0d8', 'left', 700);
     text(ctx, `OVR ${clubOverall(club)}`, x + 130, y + 140, 18, '#ffd23f', 'left', 900);
     for (let k = 0; k < 10; k += 1) {
@@ -177,11 +177,13 @@ export function drawHelp(ctx) {
     ['MOUSE', 'Left click: pass to / switch to the man nearest the cursor'],
     ['', 'Right click (hold): shoot at the cursor · slide when defending'],
     ['TACTIC', 'T cycles LOW BLOCK / BALANCED / HIGH PRESS'],
+    ['SUBSTITUTE', 'B — your most tired man comes off at the next stoppage (3 max)'],
+    ['OVERLAY', 'V — press arrows, back line, pass flight, stamina bars'],
     ['CAMERA', 'C broadcast / wide   ·   P pause   ·   M mute'],
   ];
   lines.forEach(([key, value], i) => {
-    text(ctx, key, 330, 210 + i * 34, 14, '#ffd23f', 'left', 900);
-    text(ctx, value, 490, 210 + i * 34, 14, '#e6ecff', 'left', 600);
+    text(ctx, key, 330, 196 + i * 30, 14, '#ffd23f', 'left', 900);
+    text(ctx, value, 490, 196 + i * 30, 14, '#e6ecff', 'left', 600);
   });
   button(ctx, buttons, 'back', 'BACK', 560, 616, 160, 40, true);
   return buttons;

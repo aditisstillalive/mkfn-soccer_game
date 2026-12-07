@@ -4,7 +4,7 @@
 // ball has a ground shadow, a height stalk while airborne and a speed trail so it reads at pace.
 import { project } from './camera.js';
 
-const BODY_SCALE = 1.6;
+const BODY_SCALE = 1.75;
 const KEEPER_KITS = [
   { shirt: '#39d98a', trim: '#0d3b26', shorts: '#0d3b26', socks: '#39d98a', pattern: 'plain' },
   { shirt: '#ff7ab8', trim: '#3a0d24', shorts: '#3a0d24', socks: '#ff7ab8', pattern: 'plain' },
@@ -138,7 +138,7 @@ export function drawPlayer(ctx, player, time, marker) {
 export function drawBall(ctx, ball) {
   const ground = project(ball.x, ball.y, 0);
   const at = project(ball.x, ball.y, ball.z);
-  const r = Math.max(2.4, at.s * 0.24);
+  const r = Math.max(3.4, at.s * 0.3);
   // Shadow shrinks and fades as the ball climbs.
   const lift = Math.min(1, ball.z / 6);
   ctx.fillStyle = `rgba(0,0,0,${0.45 - lift * 0.25})`;

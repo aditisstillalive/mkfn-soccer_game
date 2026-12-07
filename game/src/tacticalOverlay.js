@@ -123,10 +123,12 @@ function drawFlight(ctx, match) {
     ctx.ellipse(p.x, p.y, p.s * 0.8, p.s * 0.3, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  const at = project(ball.x, ball.y, ball.z);
   const speed = Math.hypot(ball.vx, ball.vy, ball.vz);
-  if (isShot) tag(ctx, `SHOT ${speed.toFixed(1)} m/s · ↑${ball.z.toFixed(1)} m · xG ${ball.shot.xg.toFixed(2)}`, at.x, at.y - at.s * 1.4, '#ffd23f');
-  else if (ball.passTarget) tag(ctx, `${ball.z > 1 ? 'LOFTED' : 'PASS'} → ${ball.passTarget.surname.toUpperCase()} ${speed.toFixed(0)} m/s`, at.x, at.y - at.s * 1.4, '#e6ecff');
+  if (ball.passTarget && !isShot) {
+    // Under the ball's shadow, clear of the name tags over players' heads.
+    const ground = project(ball.x, ball.y);
+    tag(ctx, `${ball.z > 1 ? 'LOFTED' : 'PASS'} → ${ball.passTarget.surname.toUpperCase()} ${speed.toFixed(0)} m/s`, ground.x, ground.y + 12, '#e6ecff');
+  }
 }
 
 /** A stamina bar under every outfield player. */

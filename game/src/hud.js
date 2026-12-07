@@ -254,6 +254,34 @@ function drawTicker(ctx, ticker) {
   });
 }
 
+/** While a shot is in flight: who hit it, how hard, how high, and its expected-goal value. */
+function shotInFlight(match) {
+  const ball = match.ball;
+  const shot = ball.shot;
+  if (!shot || ball.owner || match.time - shot.time > 2.5) return null;
+  const speed = Math.hypot(ball.vx, ball.vy, ball.vz);
+  return { shot, speed, height: ball.z };
+}
+
+function drawShotTelemetry(ctx, match) {
+  const info = shotInFlight(match);
+  if (!info) return;
+  const club = info.shot.team.club;
+  const x = 640 - 230;
+  const y = 88;
+  panel(ctx, x, y, 460, 50, 10);
+  ctx.fillStyle = club.shirt;
+  ctx.fillRect(x + 8, y + 8, 6, 34);
+  text(ctx, 'SHOT', x + 26, y + 17, 11, '#ffd23f', 'left', 900);
+  text(ctx, (info.shot.shooter ? info.shot.shooter.surname : '').toUpperCase(), x + 26, y + 35, 15, '#fff', 'left', 900);
+  const cells = [['SPEED', `${info.speed.toFixed(1)} m/s`], ['HEIGHT', `${info.height.toFixed(1)} m`], ['xG', info.shot.xg.toFixed(2)]];
+  cells.forEach(([label, value], i) => {
+    const cx = x + 190 + i * 92;
+    text(ctx, label, cx, y + 16, 10, '#9fb0d8', 'left', 800);
+    text(ctx, value, cx, y + 34, 17, '#fff', 'left', 900);
+  });
+}
+
 const RESTART_LABEL = { throw: 'THROW-IN', corner: 'CORNER', goalkick: 'GOAL KICK', freekick: 'FREE KICK', penalty: 'PENALTY', kickoff: 'KICK-OFF' };
 
 function drawCaption(ctx, match) {
@@ -305,6 +333,7 @@ export function drawHud(ctx, match, view) {
   drawPlayerCard(ctx, match, view.controlled ?? match.ball.owner ?? null, view.charge);
   drawTicker(ctx, view.ticker);
   drawCaption(ctx, match);
+  drawShotTelemetry(ctx, match);
   drawGoalBanner(ctx, match, view.ticker);
   if (view.hint) {
     text(ctx, view.hint, 640, 786 - (252 * PITCH.width) / PITCH.length - 30, 11, 'rgba(230,236,255,0.75)', 'center', 600);

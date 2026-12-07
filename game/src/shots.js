@@ -61,7 +61,7 @@ export function stageShot(name, seed, scene) {
     });
     const ball = match.ball;
     const goalX = ball.vx > 0 ? PITCH.length : 0;
-    frame = { x: (ball.x + goalX) / 2, y: ball.y * 0.6 + PITCH.width * 0.2, zoom: 2.4 };
+    frame = { x: (ball.x + goalX) / 2, y: ball.y * 0.6 + PITCH.width * 0.2, zoom: 2.8 };
   } else if (name === 'goal') {
     let goalAt = -1;
     runUntil(match, scene, (events) => {

@@ -85,11 +85,14 @@ export function createSceneRenderer(canvas) {
     const tagged = new Set();
     if (view.controlled) tagged.add(view.controlled);
     if (match.ball.owner) tagged.add(match.ball.owner);
+    const ball = project(match.ball.x, match.ball.y, match.ball.z);
     for (const player of tagged) {
       const head = project(player.x, player.y, 3.2);
       const label = `${player.number} ${player.surname.toUpperCase()}`;
       ctx.font = '700 10px system-ui, sans-serif';
       const w = ctx.measureText(label).width + 10;
+      // Never cover the ball with a name tag.
+      if (Math.abs(ball.x - head.x) < w / 2 + 6 && ball.y > head.y - 26 && ball.y < head.y + 12) continue;
       ctx.fillStyle = player === view.controlled ? 'rgba(255,210,63,0.92)' : 'rgba(10,14,30,0.75)';
       ctx.fillRect(head.x - w / 2, head.y - 16, w, 13);
       ctx.fillStyle = player === view.controlled ? '#10131f' : '#fff';
