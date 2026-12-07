@@ -1,7 +1,7 @@
 // Ball flight in three dimensions: gravity, air drag, bounce, rolling friction and sidespin that
 // bends a struck ball, plus the goal frame (posts and crossbar ring it back) and the net that
 // catches a goal. A ball with an owner is being dribbled and rides at that player's feet.
-import { BALL, PITCH, PLAYER } from './config.js';
+import { BALL, PITCH, PLAYER, clamp } from './config.js';
 
 export const BALL_BOUNCE = 1;
 export const BALL_WOODWORK = 2;
@@ -56,6 +56,8 @@ function followOwner(ball, owner) {
   const touch = PLAYER.dribbleOffset + 0.18 * Math.sin(owner.runPhase * 0.5);
   ball.x = owner.x + Math.cos(owner.facing) * touch;
   ball.y = owner.y + Math.sin(owner.facing) * touch;
+  // A keeper's ball is in his hands: never carried over his own line.
+  if (owner.keeper) ball.x = clamp(ball.x, 0.4, PITCH.length - 0.4);
   ball.z = 0;
   ball.vx = owner.vx;
   ball.vy = owner.vy;

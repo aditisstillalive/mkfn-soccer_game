@@ -84,6 +84,8 @@ export function keeperSave(match, keeper) {
   const high = keeper.dive > 0 ? 2.5 : 2.7;
   const d = Math.hypot(ball.x - keeper.x, ball.y - keeper.y);
   if (d > reach || ball.z > high) return false;
+  // On the line it is already in: a touch there would only carry it over.
+  if (depthOf(keeper.team, ball.x) < 0.5) return false;
   const speed = Math.hypot(ball.vx, ball.vy, ball.vz);
   const fromShot = ball.shot && ball.shot.team !== keeper.team && match.time - ball.shot.time < 2;
   const shooter = fromShot ? ball.shot.shooter : null;
@@ -98,6 +100,17 @@ export function keeperSave(match, keeper) {
   if (match.rng.chance(holdChance)) {
     gainBall(ball, keeper);
     keeper.holdTimer = 0;
+  } else if (fromShot && (speed > 22 || keeper.dive > 0) && match.rng.chance(0.6)) {
+    // Tipped round the post: aimed at a point on the goal line 3-8 m outside the post, so the
+    // straight path crosses the line only out there; a corner, never a goal.
+    const lineX = keeper.team.dir > 0 ? 0 : PITCH.length;
+    const side = Math.sign(ball.y - PITCH.width / 2) || (match.rng.chance(0.5) ? 1 : -1);
+    const targetY = PITCH.width / 2 + side * (PITCH.goalWidth / 2 + 3 + match.rng.next() * 5);
+    const dx = lineX - ball.x;
+    const dy = targetY - ball.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const pace = Math.max(11, dist * 1.5);
+    strikeBall(ball, keeper, (dx / dist) * pace, (dy / dist) * pace, 1.5, 0);
   } else {
     // Parry: palm it back out and wide.
     const side = Math.sign(ball.y - keeper.y) || 1;
