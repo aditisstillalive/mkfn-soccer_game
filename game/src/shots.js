@@ -1,79 +1,87 @@
-// The screenshot scenes behind ?shot=start|play|end. Each one plays the real rules forward from a
-// fresh world for a fixed number of steps, steered by a simple autopilot (look ahead each way the
-// paddle could move, keep clear of blocks, chase the lowest coin when that is safe), so the frame
-// is what a short game really looks like and the same seed always gives the same frame.
-import { FIELD, PLAYER, STEP } from './config.js';
-import { EVENT_OVER, KIND_BLOCK } from './world.js';
-import { SCREEN_OVER, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
+// Screenshot scenes behind ?shot=cover|shot|goal|fulltime (&seed=N): each plays a real AI-vs-AI
+// match forward from kick-off with the game's own rules and stops on a moment worth showing (a
+// pass in the air mid-match, a rising shot, the goal celebration, the full-time report). Nothing
+// is posed: the same seed always stops on the same frame.
+import { PITCH } from './config.js';
+import { createMatch, stepMatch, PHASE_FULLTIME, PHASE_GOAL, PHASE_PLAY } from './match.js';
+import { reportEvents } from './commentary.js';
+import { crowdCheer } from './crowd.js';
+import { pickReceiver } from './humanControl.js';
 
-const START_SECONDS = 5;
-const PLAY_SECONDS = 26;
-const END_LIMIT_SECONDS = 600;
-/**
- * How far ahead, in seconds, the autopilot checks each way it could move: the play scene's pilot
- * looks well ahead and keeps all its lives; the end scene's looks only a moment ahead, so it is
- * caught out once the blocks speed up, as a hurried player is.
- */
-const HORIZON_PLAY = 0.7;
-const HORIZON_END = 0.25;
-const SAMPLE = 1 / 30;
-const DIRECTIONS = [0, -1, 1];
-/** Extra room, each side, it keeps between the paddle and a block. */
-const MARGIN = 10;
+const LIMIT_STEPS = 60 * 900;
 
-/** Seconds until moving in `direction` (-1, 0, 1) runs the paddle into a block; Infinity when it never does. */
-function timeToHit(state, direction, horizon) {
-  const player = state.player;
-  for (let t = SAMPLE; t <= horizon; t += SAMPLE) {
-    const x = Math.min(FIELD.width - player.width, Math.max(0, player.x + direction * PLAYER.speed * t));
-    for (let index = 0; index < state.items.length; index += 1) {
-      const item = state.items[index];
-      if (!item.active || item.kind !== KIND_BLOCK) continue;
-      const y = item.y + item.speed * t;
-      if (y + item.height > player.y && y < player.y + player.height && item.x < x + player.width + MARGIN && item.x + item.width > x - MARGIN) return t;
-    }
+/** Run `match` until `done(events)` says stop; feeds the ticker and crowd as play would. */
+function runUntil(match, scene, done) {
+  for (let i = 0; i < LIMIT_STEPS; i += 1) {
+    stepMatch(match);
+    const events = match.events.splice(0);
+    reportEvents(scene.ticker, events, match.clock / 60);
+    for (const event of events) if (event.type === 'goal') crowdCheer(scene.crowd, event.team);
+    scene.time += match.dt;
+    if (done(events)) return true;
+    if (match.phase === PHASE_FULLTIME && i > 10) return false;
   }
-  return Infinity;
+  return false;
 }
 
-/** Of the safe ways to move, the one toward the lowest coin (or the centre); else the one that is hit last. */
-function autopilot(state, horizon) {
-  const player = state.player;
-  let coin = null;
-  for (let index = 0; index < state.items.length; index += 1) {
-    const item = state.items[index];
-    if (item.active && item.kind !== KIND_BLOCK && (coin === null || item.y > coin.y)) coin = item;
-  }
-  const target = coin === null ? FIELD.width / 2 : coin.x + coin.width / 2;
-  const centre = player.x + player.width / 2;
-  const wanted = target > centre + 8 ? 1 : target < centre - 8 ? -1 : 0;
-  let best = wanted;
-  let bestTime = timeToHit(state, wanted, horizon);
-  for (let index = 0; index < DIRECTIONS.length && bestTime !== Infinity; index += 1) {
-    const time = timeToHit(state, DIRECTIONS[index], horizon);
-    if (time > bestTime) {
-      bestTime = time;
-      best = DIRECTIONS[index];
-    }
+/** The home player nearest the ball: who the HUD card shows. */
+function homeFocus(match) {
+  const team = match.teams[0];
+  if (match.ball.owner && match.ball.owner.team === team) return match.ball.owner;
+  let best = team.players[1];
+  for (const player of team.players) {
+    if (player.keeper) continue;
+    if (Math.hypot(player.x - match.ball.x, player.y - match.ball.y) < Math.hypot(best.x - match.ball.x, best.y - match.ball.y)) best = player;
   }
   return best;
 }
 
 /**
- * Set `world` to the named scene (start, play or end; any other name is start) and return the
- * screen to draw over it and the best score to show.
+ * Stage scene `name` and return what main.js needs to paint it: the match, a camera framing
+ * ({x, y, zoom} on the pitch, or null to follow the ball) and the overlay to draw.
  */
-export function stageShot(name, world) {
-  world.reset();
-  if (name !== 'play' && name !== 'end') {
-    for (let index = 0; index < START_SECONDS / STEP; index += 1) world.step(STEP, 0, true);
-    return { screen: SCREEN_TITLE, best: 0 };
+export function stageShot(name, seed, scene) {
+  const match = createMatch({ home: scene.home, away: scene.away, seed, humanHome: false, halfSeconds: 150 });
+  scene.match = match;
+  let frame = null;
+  let overlay = null;
+  if (name === 'shot') {
+    let shotAt = -1;
+    runUntil(match, scene, (events) => {
+      if (shotAt < 0 && events.some((e) => e.type === 'shot' && e.power > 0.55) && match.clock > 20 * 60) shotAt = match.time;
+      if (shotAt < 0) return false;
+      const ball = match.ball;
+      const toGoal = Math.min(Math.abs(ball.x), Math.abs(PITCH.length - ball.x));
+      if (match.phase !== PHASE_PLAY || ball.owner) {
+        shotAt = -1;
+        return false;
+      }
+      return ball.z > 1.4 && toGoal < 14;
+    });
+    const ball = match.ball;
+    const goalX = ball.vx > 0 ? PITCH.length : 0;
+    frame = { x: (ball.x + goalX) / 2, y: ball.y * 0.6 + PITCH.width * 0.2, zoom: 2.1 };
+  } else if (name === 'goal') {
+    let goalAt = -1;
+    runUntil(match, scene, (events) => {
+      if (goalAt < 0 && events.some((e) => e.type === 'goal') && match.clock > 15 * 60) goalAt = match.time;
+      return goalAt >= 0 && match.time - goalAt > 0.9;
+    });
+    const side = match.lastGoal ? match.lastGoal.side : 1;
+    frame = { x: side > 0 ? PITCH.length - 9 : 9, y: PITCH.width * 0.52, zoom: 1.7 };
+  } else if (name === 'fulltime') {
+    runUntil(match, scene, () => match.phase === PHASE_FULLTIME && match.phaseTimer > 1.5);
+    frame = { x: PITCH.length / 2, y: PITCH.width / 2, zoom: 1 };
+    overlay = 'fulltime';
+  } else {
+    // Cover: past the hour, a long pass in the air, the score already moving.
+    runUntil(match, scene, () => {
+      const ball = match.ball;
+      return match.clock > 62 * 60 && match.phase === PHASE_PLAY && !ball.owner && ball.z > 1.6 && ball.passTarget && match.score[0] + match.score[1] > 0;
+    });
+    frame = null;
   }
-  const limit = name === 'end' ? END_LIMIT_SECONDS : PLAY_SECONDS;
-  const horizon = name === 'end' ? HORIZON_END : HORIZON_PLAY;
-  for (let index = 0; index < limit / STEP; index += 1) {
-    if (world.step(STEP, autopilot(world.state, horizon), false) & EVENT_OVER) break;
-  }
-  const over = world.state.lives === 0;
-  return { screen: over ? SCREEN_OVER : SCREEN_PLAY, best: world.state.score };
+  scene.controlled = homeFocus(match);
+  scene.preview = match.ball.owner ? pickReceiver(match, match.ball.owner, Math.cos(match.ball.owner.facing), Math.sin(match.ball.owner.facing)) : null;
+  return { match, frame, overlay, goalShot: name === 'goal' && match.phase === PHASE_GOAL };
 }

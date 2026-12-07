@@ -1,61 +1,104 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
+// Tuning constants for the whole match: pitch geometry in metres (x runs goal line to goal line,
+// y runs from the near touchline at 0 to the far touchline at 68, z is height), ball physics,
+// player movement and stamina, and the match clock. Every other module reads these, none writes.
 
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
 export const STEP = 1 / 60;
 
+export const PITCH = {
+  length: 105,
+  width: 68,
+  goalWidth: 7.32,
+  goalHeight: 2.44,
+  goalDepth: 2.2,
+  penaltyDepth: 16.5,
+  penaltyWidth: 40.32,
+  goalAreaDepth: 5.5,
+  goalAreaWidth: 18.32,
+  penaltySpot: 11,
+  circleRadius: 9.15,
+  cornerRadius: 1,
+};
+
+export const BALL = {
+  radius: 0.22,
+  gravity: 9.81,
+  airDrag: 0.09,
+  rollDecel: 2.6,
+  rollDrag: 0.35,
+  bounce: 0.52,
+  spinDecay: 0.9,
+  spinForce: 3.2,
+  controlHeight: 1.1,
+};
+
 export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
+  radius: 0.45,
+  jogSpeed: 5.6,
+  sprintSpeed: 8.2,
+  accel: 18,
+  turnRate: 10,
+  controlRange: 0.95,
+  dribbleOffset: 0.62,
+  tackleRange: 1.7,
+  slideRange: 3.0,
+  slideTime: 0.55,
+  tackleCooldown: 0.9,
+  kickCooldown: 0.35,
 };
 
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
+export const STAMINA = {
+  sprintDrain: 0.022,
+  runDrain: 0.002,
+  pressDrain: 0.008,
+  recover: 0.009,
+  slowFloor: 0.7,
 };
 
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
+export const KICK = {
+  passMinSpeed: 9,
+  passMaxSpeed: 26,
+  arriveSpeed: 7.5,
+  shotMinSpeed: 17,
+  shotMaxSpeed: 33,
+  chargeSeconds: 0.9,
 };
 
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
+export const MATCH = {
+  halfSeconds: 150,
+  halfMinutes: 45,
+  goalPause: 3.6,
+  restartPause: 0.9,
+  kickoffPause: 1.4,
+  halftimePause: 6,
 };
 
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+export const TACTICS = [
+  { id: 'low', label: 'LOW BLOCK', lineShift: -10, pressers: 1, pressRange: 14, drain: 0.6 },
+  { id: 'balanced', label: 'BALANCED', lineShift: 0, pressers: 1, pressRange: 22, drain: 1 },
+  { id: 'high', label: 'HIGH PRESS', lineShift: 9, pressers: 2, pressRange: 34, drain: 1.6 },
+];
 
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+export const DIFFICULTY = [
+  { id: 'amateur', label: 'AMATEUR', aiSkill: 0.72, reaction: 0.45 },
+  { id: 'pro', label: 'PRO', aiSkill: 0.88, reaction: 0.3 },
+  { id: 'legend', label: 'LEGEND', aiSkill: 1.0, reaction: 0.18 },
+];
+
+export const MATCH_LENGTHS = [
+  { id: 'short', label: '4 MIN', halfSeconds: 120 },
+  { id: 'standard', label: '6 MIN', halfSeconds: 180 },
+  { id: 'long', label: '10 MIN', halfSeconds: 300 },
+];
+
+/** Penalty areas, goal mouths and similar shapes the AI and renderer both need. */
+export function goalCentre(side) {
+  return { x: side < 0 ? 0 : PITCH.length, y: PITCH.width / 2 };
+}
+
+export function clamp(value, low, high) {
+  return value < low ? low : value > high ? high : value;
+}
+
+export function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
