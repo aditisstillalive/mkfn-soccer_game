@@ -55,6 +55,7 @@ export function interceptPoint(player, ball) {
   const speed = topSpeed(player, true, false);
   for (let t = 0.05; t <= 3; t += 0.1) {
     const at = predictBall(ball, t);
+    if (at.z > 1.3) continue;
     const reach = Math.hypot(at.x - player.x, at.y - player.y) / speed + 0.15;
     if (reach <= t) return { t, x: at.x, y: at.y };
   }
@@ -81,8 +82,11 @@ export function assignDuties(match, team) {
     }
     // Press: nearest to the carrier first, a second presser on a high press or deep in our half.
     const ranked = [...outfield].sort((a, b) => dist(a, ball) - dist(b, ball));
-    const danger = depthOf(team, ball.x) < 35;
-    const pressers = tactic.pressers + (danger ? 1 : 0);
+    // Press triggers: an extra man deep in our half (danger) or in their defensive third (high).
+    const depth = depthOf(team, ball.x);
+    const danger = depth < 35;
+    const high = depth > 68 && team.tactic > 0;
+    const pressers = tactic.pressers + (danger ? 1 : 0) + (high ? 1 : 0);
     let given = 0;
     for (const player of ranked) {
       if (given >= pressers) break;

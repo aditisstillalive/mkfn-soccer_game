@@ -11,11 +11,43 @@ const W = PITCH.width;
 const SKIN = ['#f1c9a5', '#d9a47a', '#b37a52', '#8a5a3b', '#5e3d29', '#f5d6bd'];
 const NEUTRAL = ['#2a2f3d', '#3b3f4a', '#55505a', '#1f2430', '#6c6670', '#c9c4bd'];
 
+const FAR_ROWS = 18;
+
+/**
+ * A tifo: the fans in the far stand between x0 and x1 hold up cards that spell the club's
+ * short name in its trim colour on its shirt colour. The letters are rasterised once on a
+ * small canvas, one pixel per seat.
+ */
+function paintTifo(fans, club, x0, x1) {
+  if (typeof document === 'undefined') return;
+  const cols = Math.round((x1 - x0) / 0.72);
+  const canvas = document.createElement('canvas');
+  canvas.width = cols;
+  canvas.height = FAR_ROWS;
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, cols, FAR_ROWS);
+  g.fillStyle = '#fff';
+  g.font = `900 ${FAR_ROWS + 2}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(club.short, cols / 2, FAR_ROWS / 2 + 1, cols - 4);
+  const pixels = g.getImageData(0, 0, cols, FAR_ROWS).data;
+  for (const fan of fans) {
+    if (fan.row < 0 || fan.x < x0 || fan.x >= x1) continue;
+    const col = Math.min(cols - 1, Math.floor((fan.x - x0) / 0.72));
+    const row = FAR_ROWS - 1 - fan.row;
+    const lit = pixels[(row * cols + col) * 4] > 110;
+    fan.body = lit ? club.trim : club.shirt;
+    fan.card = true;
+  }
+}
+
 /** Seat every fan once: stand rows rise away from the pitch. */
 export function createCrowd(homeClub, awayClub, seed = 5) {
   const rng = createRandom(seed);
   const fans = [];
-  const seat = (x, y, z, end) => {
+  const seat = (x, y, z, end, row = -1) => {
     const homeSide = end === 'home' || (end === 'side' && x < L / 2 - 8);
     const awaySide = end === 'away' || (end === 'side' && x > L / 2 + 8);
     const club = homeSide ? homeClub : awaySide ? awayClub : rng.chance(0.5) ? homeClub : awayClub;
@@ -31,12 +63,15 @@ export function createCrowd(homeClub, awayClub, seed = 5) {
       rate: rng.range(5, 9),
       scarf: rng.chance(0.18) ? club.shirt : null,
       flash: rng.range(0, 1000),
+      row,
     });
   };
   // Far side: 18 tiers along the whole length.
-  for (let r = 0; r < 18; r += 1) {
-    for (let x = -16; x <= L + 16; x += 0.72) seat(x + (r % 2) * 0.36, W + 6.5 + r * 0.85, 0.9 + r * 0.72, 'side');
+  for (let r = 0; r < FAR_ROWS; r += 1) {
+    for (let x = -16; x <= L + 16; x += 0.72) seat(x + (r % 2) * 0.36, W + 6.5 + r * 0.85, 0.9 + r * 0.72, 'side', r);
   }
+  paintTifo(fans, homeClub, 2, 44);
+  paintTifo(fans, awayClub, L - 44, L - 2);
   // End stands behind each goal.
   for (let r = 0; r < 16; r += 1) {
     for (let y = -6; y <= W + 6; y += 0.78) {
@@ -132,6 +167,12 @@ export function drawCrowd(ctx, crowd, time, excitement) {
     const bounce = Math.max(0, Math.sin(time * fan.rate * (wild ? 1.3 : 0.6) + fan.phase)) * amp * fan.s * 0.5;
     const x = fan.sx;
     const y = fan.sy - bounce;
+    if (fan.card && !wild) {
+      // Tifo card held up: a solid block of colour, so the mosaic reads as letters.
+      ctx.fillStyle = fan.body;
+      ctx.fillRect(x - w * 0.72, fan.sy - h - w * 0.75, w * 1.44, h + w * 0.75);
+      continue;
+    }
     ctx.fillStyle = fan.body;
     ctx.fillRect(x - w / 2, y - h, w, h);
     ctx.fillStyle = fan.head;

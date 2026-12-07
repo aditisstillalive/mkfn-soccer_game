@@ -6,6 +6,7 @@ import { drawCrowd, drawStadiumBackdrop } from './crowd.js';
 import { drawBoards, drawCornerFlags, drawGoalFrame, drawGoalNet, drawGrass, drawMarkings } from './pitchRenderer.js';
 import { drawBall, drawPlayer } from './playerRenderer.js';
 import { drawHud } from './hud.js';
+import { drawOverlayOver, drawOverlayUnder } from './tacticalOverlay.js';
 import { PHASE_GOAL } from './match.js';
 
 export function createSceneRenderer(canvas) {
@@ -45,6 +46,7 @@ export function createSceneRenderer(canvas) {
     drawGoalNet(ctx, 1, goal && goal.side > 0 ? bulge : 0, goal);
     drawCornerFlags(ctx, view.time, [match.teams[match.teams[0].dir > 0 ? 1 : 0].club.shirt, match.teams[match.teams[0].dir > 0 ? 0 : 1].club.shirt]);
 
+    if (view.overlay) drawOverlayUnder(ctx, match);
     // Pass preview: a dotted lane from the ball to the team-mate a pass would find.
     if (view.preview) {
       const a = project(match.ball.x, match.ball.y);
@@ -74,6 +76,7 @@ export function createSceneRenderer(canvas) {
     drawGoalFrame(ctx, -1);
     drawGoalFrame(ctx, 1);
     drawBoards(ctx, 'near', view.time, flash, flashColour);
+    if (view.overlay) drawOverlayOver(ctx, match);
     drawTags(match, view);
   }
 

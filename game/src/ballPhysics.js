@@ -165,14 +165,18 @@ export function goalCrossed(ball) {
   return 0;
 }
 
-/** Where a free ball rolling or flying now will be after t seconds, ignoring bounces (for interceptions). */
+/**
+ * Where a free ball rolling or flying now will be after t seconds, ignoring bounces (for
+ * interceptions); z is its height then, 0 once it has come down.
+ */
 export function predictBall(ball, t) {
-  if (ball.owner) return { x: ball.x + ball.vx * t, y: ball.y + ball.vy * t };
+  if (ball.owner) return { x: ball.x + ball.vx * t, y: ball.y + ball.vy * t, z: 0 };
+  const z = Math.max(0, ball.z + ball.vz * t - 0.5 * BALL.gravity * t * t);
   const speed = Math.hypot(ball.vx, ball.vy);
-  if (speed < 0.01) return { x: ball.x, y: ball.y };
+  if (speed < 0.01) return { x: ball.x, y: ball.y, z };
   const decel = ball.z > 0.3 ? BALL.airDrag * speed : BALL.rollDecel + speed * BALL.rollDrag * 0.5;
   const stopTime = speed / decel;
   const tt = Math.min(t, stopTime);
   const travelled = speed * tt - 0.5 * decel * tt * tt;
-  return { x: ball.x + (ball.vx / speed) * travelled, y: ball.y + (ball.vy / speed) * travelled };
+  return { x: ball.x + (ball.vx / speed) * travelled, y: ball.y + (ball.vy / speed) * travelled, z };
 }

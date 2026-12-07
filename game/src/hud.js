@@ -224,7 +224,7 @@ function drawPlayerCard(ctx, match, player, charge) {
   const avg = team.players.reduce((sum, p) => sum + p.stamina, 0) / team.players.length;
   ctx.fillStyle = '#fff';
   ctx.fillRect(x + 122 + 160 * avg - 1, y + 48, 2, 16);
-  text(ctx, player.sprinting ? 'SPRINTING' : player.pressing ? 'PRESSING' : `TEAM ${Math.round(avg * 100)}%`, x + 66, y + 72, 10, player.sprinting ? '#ffd23f' : '#9fb0d8', 'left', 800);
+  text(ctx, player.sprinting ? 'SPRINTING' : player.pressing ? 'PRESSING' : `TEAM ${Math.round(avg * 100)}%  ·  SUBS ${team.subsUsed}/3`, x + 66, y + 72, 10, player.sprinting ? '#ffd23f' : '#9fb0d8', 'left', 800);
   if (charge) {
     // Power meter for a held pass or shot.
     const mx = x + 190;
@@ -248,7 +248,7 @@ function drawTicker(ctx, ticker) {
   const y = 784 - h;
   panel(ctx, x, y, 300, h, 8);
   lines.forEach((line, i) => {
-    const colour = line.tone === 'goal' ? '#ffd23f' : line.tone === 'card' ? '#ffe066' : line.tone === 'hot' ? '#ff8a5a' : '#e6ecff';
+    const colour = line.tone === 'goal' ? '#ffd23f' : line.tone === 'card' ? '#ffe066' : line.tone === 'hot' ? '#ff8a5a' : line.tone === 'sub' ? '#7fe0ff' : '#e6ecff';
     text(ctx, line.stamp, x + 12, y + 17 + i * 20, 12, '#9fb0d8', 'left', 800);
     text(ctx, line.text, x + 46, y + 17 + i * 20, 12, colour, 'left', line.tone === 'goal' ? 800 : 600);
   });

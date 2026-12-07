@@ -50,7 +50,7 @@ export const STAMINA = {
   sprintDrain: 0.022,
   runDrain: 0.002,
   pressDrain: 0.008,
-  recover: 0.009,
+  recover: 0.011,
   slowFloor: 0.7,
 };
 

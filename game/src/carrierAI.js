@@ -65,6 +65,9 @@ export function bestPass(match, player) {
       }
     }
     if (mate.keeper) score -= 0.6;
+    // No endless recycling: going backwards costs, and so does giving it straight back.
+    if (gain < 0) score += gain * 0.03;
+    if (mate === player.receivedFrom) score -= 0.35;
     if (!best || score > best.score) best = { receiver: mate, through, lofted, score };
   }
   return best;
@@ -114,7 +117,8 @@ export function carrierIntent(match, player) {
   const shotScore = goalDist < 30 ? xg * 5 + (goalDist < 14 ? 0.6 : 0) - pressure * 0.15 : -1;
   const pass = bestPass(match, player);
   const passScore = pass ? pass.score : -1;
-  const dribbleScore = 0.55 - pressure * 0.7 + (depth > 70 ? 0.15 : 0) + match.rng.range(-0.15, 0.15);
+  const openAhead = spaceAround(match, worldX(team, depth + 7), player.y, team) > 6;
+  const dribbleScore = 0.55 - pressure * 0.7 + (depth > 70 ? 0.15 : 0) + (openAhead ? 0.35 : 0) + match.rng.range(-0.15, 0.15);
   const speculative = goalDist < 27 && pressure < 0.45 && match.rng.chance(0.18);
   if ((shotScore > 0.36 || speculative) && shotScore >= passScore - 0.35) {
     const centre = PITCH.width / 2;

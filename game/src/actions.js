@@ -70,10 +70,13 @@ export function passToPoint(match, player, tx, ty, lofted, receiver = null) {
   }
   strikeBall(ball, player, vx, vy, vz, 0);
   ball.passTarget = receiver;
-  ball.passFrom = player.team;
+  ball.passFrom = receiver ? player.team : null;
   player.kickCooldown = PLAYER.kickCooldown;
-  player.record.passes += 1;
-  match.stats.onPass(player.team.index);
+  // Only a ball aimed at a team-mate is a pass; clearances and crosses into space are not.
+  if (receiver) {
+    player.record.passes += 1;
+    match.stats.onPass(player.team.index);
+  }
   match.emit('pass', { player, receiver, lofted, tx, ty });
   return { tx, ty, lofted };
 }

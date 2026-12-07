@@ -18,6 +18,7 @@ function runUntil(match, scene, done) {
     reportEvents(scene.ticker, events, match.clock / 60);
     for (const event of events) if (event.type === 'goal') crowdCheer(scene.crowd, event.team);
     scene.time += match.dt;
+    scene.crowd.cheerTime += match.dt;
     if (done(events)) return true;
     if (match.phase === PHASE_FULLTIME && i > 10) return false;
   }
@@ -60,7 +61,7 @@ export function stageShot(name, seed, scene) {
     });
     const ball = match.ball;
     const goalX = ball.vx > 0 ? PITCH.length : 0;
-    frame = { x: (ball.x + goalX) / 2, y: ball.y * 0.6 + PITCH.width * 0.2, zoom: 2.1 };
+    frame = { x: (ball.x + goalX) / 2, y: ball.y * 0.6 + PITCH.width * 0.2, zoom: 2.4 };
   } else if (name === 'goal') {
     let goalAt = -1;
     runUntil(match, scene, (events) => {
@@ -77,9 +78,10 @@ export function stageShot(name, seed, scene) {
     // Cover: past the hour, a long pass in the air, the score already moving.
     runUntil(match, scene, () => {
       const ball = match.ball;
-      return match.clock > 62 * 60 && match.phase === PHASE_PLAY && !ball.owner && ball.z > 1.6 && ball.passTarget && match.score[0] + match.score[1] > 0;
+      const central = ball.x > 22 && ball.x < PITCH.length - 22 && ball.y > 14;
+      return match.clock > 62 * 60 && match.phase === PHASE_PLAY && !ball.owner && ball.z > 1.6 && ball.passTarget && central && match.score[0] + match.score[1] > 0;
     });
-    frame = null;
+    frame = { x: PITCH.length / 2, y: PITCH.width * 0.42, zoom: 1.1 };
   }
   scene.controlled = homeFocus(match);
   scene.preview = match.ball.owner ? pickReceiver(match, match.ball.owner, Math.cos(match.ball.owner.facing), Math.sin(match.ball.owner.facing)) : null;

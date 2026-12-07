@@ -24,19 +24,21 @@ const FIRST = ['Aled', 'Bram', 'Cass', 'Dario', 'Eiko', 'Fenn', 'Goran', 'Hale',
 const HEAD = ['Ash', 'Brin', 'Cal', 'Dun', 'El', 'Fal', 'Gar', 'Hol', 'Ister', 'Kel', 'Lun', 'Mor', 'Nor', 'Orr', 'Pell', 'Quar', 'Rav', 'Sel', 'Thorn', 'Ulver', 'Var', 'Wyn', 'Yar', 'Zan'];
 const TAIL = ['by', 'cott', 'dane', 'fell', 'gard', 'hurst', 'ick', 'lowe', 'mere', 'nash', 'ock', 'rigg', 'sell', 'ton', 'vik', 'wade', 'ard', 'ström', 'ez', 'ini', 'oux', 'enko'];
 
-/** Squad numbers by role slot: keeper first, then the formation's outfield order. */
-const NUMBERS = [1, 2, 5, 4, 3, 6, 8, 10, 7, 11, 9];
+/** Squad numbers: the starting eleven by slot (keeper first), then the five on the bench. */
+const NUMBERS = [1, 2, 5, 4, 3, 6, 8, 10, 7, 11, 9, 14, 15, 16, 18, 19];
+/** The bench's preferred roles, in the order they are listed. */
+export const BENCH_ROLES = ['DF', 'MF', 'MF', 'FW', 'DF'];
 
 export function clubById(id) {
   return CLUBS.find((club) => club.id === id) ?? CLUBS[0];
 }
 
-/** Eleven named players with attributes in 0..1: pace, passing, shooting, tackling, keeping, engine. */
+/** Sixteen named players (eleven starters, five subs) with attributes in 0..1. */
 export function buildSquad(club) {
   const rng = createRandom(club.seed * 7919);
   const used = new Set();
   const squad = [];
-  for (let index = 0; index < 11; index += 1) {
+  for (let index = 0; index < NUMBERS.length; index += 1) {
     let name;
     do {
       name = `${rng.pick(FIRST)} ${rng.pick(HEAD)}${rng.pick(TAIL)}`;

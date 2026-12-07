@@ -44,6 +44,10 @@ export function reportEvents(ticker, events, minute) {
       case 'corner':
         text = `Corner to ${event.club.short}`;
         break;
+      case 'sub':
+        text = `Sub ${event.club.short}: ${event.on.surname} on for ${event.offName}`;
+        tone = 'sub';
+        break;
       case 'whistle':
         text = event.label;
         tone = 'whistle';

@@ -7,15 +7,17 @@
 import { MATCH_LENGTHS, STEP, TACTICS, DIFFICULTY } from './config.js';
 import { CLUBS } from './clubs.js';
 import { FORMATION_NAMES } from './formations.js';
-import { createMatch, stepMatch, startSecondHalf, humanTeam, PHASE_FULLTIME, PHASE_HALFTIME } from './match.js';
+import { createMatch, stepMatch, startSecondHalf, humanTeam, PHASE_FULLTIME, PHASE_GOAL, PHASE_HALFTIME } from './match.js';
 import { createCamera, snapCamera, updateCamera } from './camera.js';
 import { createCrowd, crowdCheer } from './crowd.js';
 import { createTicker, reportEvents } from './commentary.js';
 import { createInput } from './input.js';
 import { applyHumanInput, createHumanControl } from './humanControl.js';
 import { createSceneRenderer } from './sceneRenderer.js';
-import { createAudio } from './audio.js';
+import { MAX_SUBS, mostTired } from './substitutions.js';
+import { createRecorder, drawReplayBadge, recordStep, replayView, startReplay, stepReplay } from './replay.js';
 import { SELECT_ROWS, drawHelp, drawPause, drawReport, drawSelect, drawTitle } from './screens.js';
+import { createAudio } from './audio.js';
 import { stageShot } from './shots.js';
 
 const MAX_FRAME = 0.25;
@@ -36,6 +38,7 @@ function routeEvents(app, events) {
     if (event.type === 'goal') {
       crowdCheer(app.crowd, event.team);
       app.camera.shake = 1;
+      if (app.human) app.goalAt = app.match.time;
       announce(`Goal for ${event.club.name}. ${app.match.score[0]} - ${app.match.score[1]}.`);
     }
     if (event.type === 'woodwork') app.camera.shake = 0.5;
@@ -60,6 +63,10 @@ function newMatch(app, human) {
   app.crowd = createCrowd(CLUBS[setup.home], CLUBS[setup.away], 7);
   app.ticker = createTicker();
   app.control = createHumanControl();
+  app.recorder = createRecorder();
+  app.replay = null;
+  app.replayQueued = null;
+  app.goalAt = null;
   snapCamera(app.camera, app.match);
 }
 
@@ -71,8 +78,7 @@ function runShot(name, seed) {
   if (!staged.frame) camera.mode = 'wide';
   snapCamera(camera, staged.match, staged.frame);
   renderer.resize();
-  const view = { camera, crowd: scene.crowd, ticker: scene.ticker, controlled: scene.controlled, preview: scene.preview, time: scene.time, hud: true };
-  if (staged.goalShot) scene.crowd.cheerTime = 0.6;
+  const view = { camera, crowd: scene.crowd, ticker: scene.ticker, controlled: scene.controlled, preview: scene.preview, time: scene.time, hud: true, overlay: staged.overlay !== 'fulltime' };
   const overlay = staged.overlay === 'fulltime' ? (ctx) => drawReport(ctx, staged.match, true, { index: 0 }) : null;
   let painted = 0;
   function paint() {
@@ -96,9 +102,12 @@ function runGame() {
     buttons: [],
     helpReturn: 'title',
     human: false,
+    overlay: true,
   };
   app.camera.mode = 'wide';
   newMatch(app, false);
+  // ?debug exposes the running app to automated play-tests.
+  if (params.has('debug')) window.__app = app;
   let accumulator = 0;
   let last = performance.now();
   let time = 0;
@@ -222,6 +231,12 @@ function runGame() {
         team.tactic = (team.tactic + 1) % TACTICS.length;
         app.ticker.lines.push({ stamp: 'TAC', text: `Tactic: ${TACTICS[team.tactic].label}`, tone: 'hot' });
       }
+      if (action.type === 'sub' && team && team.subsUsed < MAX_SUBS && !team.subRequested) {
+        team.subRequested = true;
+        const tired = mostTired(team);
+        app.ticker.lines.push({ stamp: 'SUB', text: `${tired ? tired.surname : 'A player'} comes off at the next stoppage`, tone: 'sub' });
+      }
+      if (action.type === 'overlay') app.overlay = !app.overlay;
       if (action.type === 'camera') app.camera.mode = app.camera.mode === 'wide' ? 'broadcast' : 'wide';
       if (action.type === 'mute') app.audio.toggleMute();
       if (action.type === 'help') {
@@ -244,14 +259,29 @@ function runGame() {
     else handleMenus(actions);
 
     const running = app.screen !== 'pause' && app.screen !== 'halftime' && !(app.screen === 'help' && app.human);
-    if (running) {
+    if (app.replay && running) {
+      // The match waits while the replay runs; any key or click skips it.
+      const skip = actions.some((a) => a.type === 'press' || a.type === 'confirm' || a.type === 'click');
+      if (skip || !stepReplay(app.replay, elapsed)) app.replay = null;
+      accumulator = 0;
+    } else if (running) {
       accumulator += elapsed;
       while (accumulator >= STEP) {
         stepMatch(app.match);
+        recordStep(app.recorder, app.match);
         accumulator -= STEP;
         routeEvents(app, app.match.events.splice(0));
       }
     } else accumulator = 0;
+    // A goal: keep recording a moment past the line, then replay the move mid-celebration.
+    if (app.goalAt !== null && app.match.time - app.goalAt > 0.8) {
+      app.replayQueued = startReplay(app.recorder);
+      app.goalAt = null;
+    }
+    if (app.replayQueued && app.match.phase === PHASE_GOAL && app.match.phaseTimer > 2.2) {
+      app.replay = app.replayQueued;
+      app.replayQueued = null;
+    }
     // Attract mode loops: a finished demo match starts a fresh one.
     if (!app.human && app.match.phase === PHASE_FULLTIME && app.match.phaseTimer > 4) newMatch(app, false);
     if (!app.human && app.match.phase === PHASE_HALFTIME) startSecondHalf(app.match);
@@ -264,7 +294,8 @@ function runGame() {
       app.menu.index = 0;
       announce(`Full time. ${app.match.score[0]} - ${app.match.score[1]}.`);
     }
-    updateCamera(app.camera, app.match, elapsed);
+    const shown = app.replay ? replayView(app.replay, app.match) : app.match;
+    updateCamera(app.camera, shown, elapsed, app.replay ? { x: shown.ball.x, y: shown.ball.y, zoom: 2.3 } : null);
     app.audio.setExcitement(app.match.excitement);
 
     const team = humanTeam(app.match);
@@ -276,10 +307,17 @@ function runGame() {
       preview: app.control.preview,
       charge: app.screen === 'play' ? input.charge() : null,
       time,
+      overlay: app.overlay && app.human,
       hud: app.screen !== 'title' && app.screen !== 'select' && !(app.screen === 'help' && !app.human),
       hint: app.screen === 'play' && app.match.clock < 240 ? 'J pass · L through · U lob · K shoot/tackle · Shift sprint · Q switch · T tactic · mouse: click pass, right-click shoot' : null,
     };
-    renderer.draw(app.match, view, (ctx) => {
+    if (app.replay) {
+      view.overlay = false;
+      view.preview = null;
+      view.controlled = null;
+    }
+    renderer.draw(shown, view, (ctx) => {
+      if (app.replay) drawReplayBadge(ctx, time);
       if (app.screen === 'title') app.buttons = drawTitle(ctx, app.menu, time);
       else if (app.screen === 'select') app.buttons = drawSelect(ctx, app.setup, app.row);
       else if (app.screen === 'help') app.buttons = drawHelp(ctx);

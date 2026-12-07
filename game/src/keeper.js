@@ -88,7 +88,7 @@ export function keeperSave(match, keeper) {
   const fromShot = ball.shot && ball.shot.team !== keeper.team && match.time - ball.shot.time < 2;
   const shooter = fromShot ? ball.shot.shooter : null;
   const holdChance = clamp(1.25 - speed / 30 + keeper.keeping * 0.25 - (keeper.dive > 0 ? 0.25 : 0), 0.1, 1);
-  const stopChance = clamp(0.42 + keeper.keeping * 0.45 - speed / 90 - (keeper.dive > 0 ? 0.05 : 0), 0.3, 0.97);
+  const stopChance = clamp(0.5 + keeper.keeping * 0.45 - speed / 90 - (keeper.dive > 0 ? 0.05 : 0), 0.3, 0.97);
   if (fromShot) {
     // One read per shot: a keeper beaten by it stays beaten.
     if (keeper.readShot === ball.shot.time) return false;

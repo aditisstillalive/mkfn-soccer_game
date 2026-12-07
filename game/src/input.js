@@ -13,7 +13,7 @@ const MOVE_KEYS = {
 /** Keys that charge while held and fire on release. */
 const CHARGE_KEYS = { KeyJ: 'pass', Space: 'pass', KeyK: 'shoot', KeyL: 'through', KeyU: 'lob' };
 /** Keys that fire at once. */
-const TAP_KEYS = { KeyQ: 'switch', KeyT: 'tactic', KeyC: 'camera', KeyP: 'pause', Escape: 'back', KeyM: 'mute', Enter: 'confirm', KeyH: 'help' };
+const TAP_KEYS = { KeyQ: 'switch', KeyT: 'tactic', KeyC: 'camera', KeyP: 'pause', Escape: 'back', KeyM: 'mute', Enter: 'confirm', KeyH: 'help', KeyB: 'sub', KeyV: 'overlay' };
 
 export function createInput(canvas) {
   const held = new Set();

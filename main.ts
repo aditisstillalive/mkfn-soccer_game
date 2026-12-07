@@ -52,6 +52,7 @@ function preflight(): string[] {
   const names = existsSync(shots) ? readdirSync(shots).filter((name) => !name.startsWith('.')).sort() : [];
   if (names.length < 3 || names.length > 4) problems.push(`screenshots/ holds ${names.length} images; the gate wants 3 or 4`);
   for (const name of names) {
+    if (!/^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$/.test(name)) problems.push(`screenshots/${name}: names are letters, digits and . _ -, not starting with . or -`);
     const bytes = readFileSync(join(shots, name));
     if (bytes.length > CAPS.screenshots!.max_bytes!) problems.push(`screenshots/${name} is ${bytes.length} bytes (max 262144)`);
     const size = imageSize(bytes);
@@ -68,7 +69,21 @@ function preflight(): string[] {
   walk(join(ROOT, 'game'));
   if (entries > CAPS.game_max_files!) problems.push(`game/ has ${entries} entries (max ${CAPS.game_max_files})`);
   if (!existsSync(join(ROOT, 'game', 'index.html'))) problems.push('game/index.html is missing');
+  if (!existsSync(join(ROOT, 'LICENSE'))) problems.push('LICENSE is missing (the entry is MIT licensed)');
+  // shots.json records which game scene each screenshot renders; keep the two in step.
+  const plan = existsSync(join(ROOT, 'shots.json')) ? (JSON.parse(readFileSync(join(ROOT, 'shots.json'), 'utf8')) as { name: string }[]) : [];
+  for (const shot of plan) if (!names.includes(shot.name)) problems.push(`shots.json names ${shot.name}, which is not in screenshots/`);
   return problems;
+}
+
+/** The dossier's Game block and, if the source text hit its cap, the line saying what was cut. */
+function summarise(dossier: string | Uint8Array): string[] {
+  const json = typeof dossier === 'string' ? dossier : Buffer.from(dossier).toString('utf8');
+  const text = (JSON.parse(json) as { text: string }).text;
+  const lines = text.split('\n');
+  const game = lines.filter((line) => /^(Source files|Vendored files|Assets|Totals):/.test(line));
+  const cut = lines.filter((line) => line.startsWith('[Cut at'));
+  return [...game, ...cut];
 }
 
 const problems = preflight();
@@ -84,6 +99,7 @@ try {
   const dossier = buildDossier(OUTPUT, CAPS);
   writeFileSync(join(OUTPUT, 'dossier.json'), dossier);
   console.log(`main.ts: dossier.json written (${statSync(join(OUTPUT, 'dossier.json')).size} bytes)`);
+  for (const line of summarise(dossier)) console.log(`  ${line}`);
 } catch (error) {
   if (!(error instanceof DossierError)) throw error;
   console.error(`main.ts: buildDossier refused the entry: ${error.message}`);

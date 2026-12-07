@@ -5,6 +5,9 @@
 import { PITCH, clamp } from './config.js';
 import { screenToPitch } from './camera.js';
 import { PHASE_KICKOFF, PHASE_PLAY, PHASE_RESTART, humanTeam } from './match.js';
+import { bestPass, laneClearance } from './carrierAI.js';
+import { interceptPoint } from './teamShape.js';
+import { steerTo } from './players.js';
 
 export function createHumanControl() {
   return { preview: null, aimY: null, lastAuto: 0 };
@@ -24,28 +27,40 @@ function nearestTo(team, x, y, except = null) {
   return best;
 }
 
-/** The team-mate a pass in direction (dx, dy) is meant for: the best lined-up, not too far. */
+/**
+ * The team-mate a pass in direction (dx, dy) is meant for: the best lined-up, not too far, in a
+ * cone that widens if nobody is in the narrow one. With no direction held it is the pass the
+ * AI would pick (bestPass), so a tap of J always finds a sensible ball.
+ */
 export function pickReceiver(match, carrier, dx, dy) {
   const len = Math.hypot(dx, dy);
+  if (len === 0) {
+    const pass = bestPass(match, carrier);
+    if (pass) return pass.receiver;
+  }
   const ux = len > 0 ? dx / len : Math.cos(carrier.facing);
   const uy = len > 0 ? dy / len : Math.sin(carrier.facing);
-  let best = null;
-  let bestScore = -Infinity;
-  for (const mate of carrier.team.players) {
-    if (mate === carrier) continue;
-    const mx = mate.x - carrier.x;
-    const my = mate.y - carrier.y;
-    const d = Math.hypot(mx, my);
-    if (d < 3 || d > 55) continue;
-    const align = (mx * ux + my * uy) / d;
-    if (align < 0.35) continue;
-    const score = align * 2.2 - d / 30 - (mate.keeper ? 1.5 : 0);
-    if (score > bestScore) {
-      bestScore = score;
-      best = mate;
+  for (const cone of [0.55, 0.1]) {
+    let best = null;
+    let bestScore = -Infinity;
+    for (const mate of carrier.team.players) {
+      if (mate === carrier) continue;
+      const mx = mate.x - carrier.x;
+      const my = mate.y - carrier.y;
+      const d = Math.hypot(mx, my);
+      if (d < 3 || d > 55) continue;
+      const align = (mx * ux + my * uy) / d;
+      if (align < cone) continue;
+      const lane = laneClearance(match, carrier, mate, carrier.team);
+      const score = align * 2.2 - d / 30 - (mate.keeper ? 1.5 : 0) + Math.min(0.6, lane) * 0.8;
+      if (score > bestScore) {
+        bestScore = score;
+        best = mate;
+      }
     }
+    if (best) return best;
   }
-  return best;
+  return null;
 }
 
 function chooseControlled(control, match, team, actions) {
@@ -102,6 +117,11 @@ export function applyHumanInput(control, match, input, actions, camera, fit) {
   intent.mx = move.x;
   intent.my = move.y;
   intent.sprint = input.sprint();
+  // Receiving assist: with no keys held, our man comes to meet a pass meant for him.
+  if (move.x === 0 && move.y === 0 && ball.passTarget === player && !ball.owner) {
+    const at = interceptPoint(player, ball);
+    steerTo(player, at.x, at.y, true, 0.8);
+  }
   const onBall = ball.owner === player || (!ball.owner && Math.hypot(ball.x - player.x, ball.y - player.y) < 1.4 && ball.z < 1.1);
 
   // Pass preview: who a pass now would go to.
