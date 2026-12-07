@@ -3,6 +3,12 @@
 
 const KEEP = 5;
 
+/** Add a line, keeping only the last KEEP. */
+export function pushLine(ticker, line) {
+  ticker.lines.push(line);
+  if (ticker.lines.length > KEEP) ticker.lines.shift();
+}
+
 export function createTicker() {
   return { lines: [], headline: null };
 }
@@ -56,8 +62,7 @@ export function reportEvents(ticker, events, minute) {
         break;
     }
     if (text) {
-      ticker.lines.push({ stamp, text, tone });
-      if (ticker.lines.length > KEEP) ticker.lines.shift();
+      pushLine(ticker, { stamp, text, tone });
     }
   }
 }

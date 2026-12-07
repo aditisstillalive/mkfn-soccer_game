@@ -78,7 +78,8 @@ function drawBackLine(ctx, match) {
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  tag(ctx, `${team.club.short} LINE ${Math.round(line)} m`, b.x, b.y - 10, '#ffffff');
+  // Kept below the scoreboard and stats panels.
+  tag(ctx, `${team.club.short} LINE ${Math.round(line)} m`, b.x, Math.max(b.y - 10, 114), '#ffffff');
 }
 
 /** Fly a copy of the free ball forward: its path and where it first comes down. */

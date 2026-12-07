@@ -10,7 +10,7 @@ import { FORMATION_NAMES } from './formations.js';
 import { createMatch, stepMatch, startSecondHalf, humanTeam, PHASE_FULLTIME, PHASE_GOAL, PHASE_HALFTIME } from './match.js';
 import { createCamera, snapCamera, updateCamera } from './camera.js';
 import { createCrowd, crowdCheer } from './crowd.js';
-import { createTicker, reportEvents } from './commentary.js';
+import { createTicker, pushLine, reportEvents } from './commentary.js';
 import { createInput } from './input.js';
 import { applyHumanInput, createHumanControl } from './humanControl.js';
 import { createSceneRenderer } from './sceneRenderer.js';
@@ -78,7 +78,7 @@ function runShot(name, seed) {
   if (!staged.frame) camera.mode = 'wide';
   snapCamera(camera, staged.match, staged.frame);
   renderer.resize();
-  const view = { camera, crowd: scene.crowd, ticker: scene.ticker, controlled: scene.controlled, preview: scene.preview, time: scene.time, hud: true, overlay: staged.overlay !== 'fulltime' };
+  const view = { camera, crowd: scene.crowd, ticker: scene.ticker, controlled: scene.controlled, preview: scene.preview, time: scene.time, hud: staged.overlay !== 'fulltime', overlay: staged.overlay !== 'fulltime' };
   const overlay = staged.overlay === 'fulltime' ? (ctx) => drawReport(ctx, staged.match, true, { index: 0 }) : null;
   let painted = 0;
   function paint() {
@@ -229,12 +229,12 @@ function runGame() {
       }
       if (action.type === 'tactic' && team) {
         team.tactic = (team.tactic + 1) % TACTICS.length;
-        app.ticker.lines.push({ stamp: 'TAC', text: `Tactic: ${TACTICS[team.tactic].label}`, tone: 'hot' });
+        pushLine(app.ticker, { stamp: 'TAC', text: `Tactic: ${TACTICS[team.tactic].label}`, tone: 'hot' });
       }
       if (action.type === 'sub' && team && team.subsUsed < MAX_SUBS && !team.subRequested) {
         team.subRequested = true;
         const tired = mostTired(team);
-        app.ticker.lines.push({ stamp: 'SUB', text: `${tired ? tired.surname : 'A player'} comes off at the next stoppage`, tone: 'sub' });
+        pushLine(app.ticker, { stamp: 'SUB', text: `${tired ? tired.surname : 'A player'} comes off at the next stoppage`, tone: 'sub' });
       }
       if (action.type === 'overlay') app.overlay = !app.overlay;
       if (action.type === 'camera') app.camera.mode = app.camera.mode === 'wide' ? 'broadcast' : 'wide';
@@ -308,7 +308,7 @@ function runGame() {
       charge: app.screen === 'play' ? input.charge() : null,
       time,
       overlay: app.overlay && app.human,
-      hud: app.screen !== 'title' && app.screen !== 'select' && !(app.screen === 'help' && !app.human),
+      hud: !['title', 'select', 'halftime', 'fulltime'].includes(app.screen) && !(app.screen === 'help' && !app.human),
       hint: app.screen === 'play' && app.match.clock < 240 ? 'J pass · L through · U lob · K shoot/tackle · Shift sprint · Q switch · T tactic · B sub · V overlay · click pass, right-click shoot' : null,
     };
     if (app.replay) {

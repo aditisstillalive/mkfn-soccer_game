@@ -30,7 +30,8 @@ export function createStats() {
     onSave: (keeperTeam) => { stats.saves[keeperTeam] += 1; stats.onTarget[1 - keeperTeam] += 1; },
     onGoal: (team, minute, scorer, ownGoal) => {
       stats.onTarget[team] += ownGoal ? 0 : 1;
-      stats.goals.push({ team, minute, scorer, ownGoal });
+      // Names are snapshotted: a substitute later takes over the player object.
+      stats.goals.push({ team, minute, scorer, scorerName: scorer ? scorer.surname : '?', scorerNumber: scorer ? scorer.number : 0, ownGoal });
     },
   };
   return stats;

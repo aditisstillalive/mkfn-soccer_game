@@ -24,6 +24,7 @@ function substitute(match, team, off, entry) {
   off.tackling = info.tackling;
   off.engine = info.engine;
   off.stamina = 1;
+  off.distance = 0;
   off.cards = 0;
   off.record = { passes: 0, passesDone: 0, shots: 0, goals: 0, tackles: 0, saves: 0, touches: 0 };
   entry.used = true;

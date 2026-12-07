@@ -241,7 +241,7 @@ export function drawReport(ctx, match, final, menu) {
   // Scorers under each side.
   [0, 1].forEach((team) => {
     const goals = s.goals.filter((g) => g.team === team);
-    const line = goals.map((g) => `${g.scorer ? g.scorer.surname : '?'}${g.ownGoal ? ' (og)' : ''} ${Math.floor(g.minute) + 1}'`).join(', ') || '—';
+    const line = goals.map((g) => `${g.scorerName}${g.ownGoal ? ' (og)' : ''} ${Math.floor(g.minute) + 1}'`).join(', ') || '—';
     text(ctx, line, team === 0 ? x + 260 : x + w - 260, y + 112, 13, '#c9d3f0', team === 0 ? 'right' : 'left', 600);
   });
   // Stat comparison.

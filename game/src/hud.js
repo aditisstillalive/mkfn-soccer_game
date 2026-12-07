@@ -3,11 +3,11 @@
 // with all 22 players and both goals, the controlled player's card with stamina and tactic, the
 // shot/pass power meter, the match ticker, restart captions and the goal banner.
 import { MATCH, PITCH, TACTICS } from './config.js';
-import { matchMinute, PHASE_FULLTIME, PHASE_GOAL, PHASE_HALFTIME, PHASE_RESTART } from './match.js';
+import { matchMinute, PHASE_FULLTIME, PHASE_GOAL, PHASE_HALFTIME, PHASE_PLAY, PHASE_RESTART } from './match.js';
 import { possessionShare } from './stats.js';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-const PANEL = 'rgba(8,12,26,0.82)';
+const PANEL = 'rgba(8,12,26,0.95)';
 
 export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -122,7 +122,7 @@ function drawScoreboard(ctx, match, time) {
   const goals = match.stats.goals.slice(-3);
   if (goals.length > 0) {
     panel(ctx, x, y + 60, 438, 22, 6);
-    const line = goals.map((g) => `${g.ownGoal ? 'OG ' : ''}${g.scorer ? g.scorer.surname : '?'} ${Math.floor(g.minute) + 1}'`).join('   ·   ');
+    const line = goals.map((g) => `${g.ownGoal ? 'OG ' : ''}${g.scorerName} ${Math.floor(g.minute) + 1}'`).join('   ·   ');
     text(ctx, `⚽  ${line}`, x + 12, y + 71, 12, '#dfe6ff', 'left', 600);
   }
 }
@@ -161,7 +161,7 @@ function drawRadar(ctx, match, controlled) {
   const x = 640 - w / 2;
   const y = 800 - h - 16;
   panel(ctx, x - 8, y - 8, w + 16, h + 16, 8);
-  ctx.fillStyle = 'rgba(40,120,60,0.55)';
+  ctx.fillStyle = '#23633a';
   ctx.fillRect(x, y, w, h);
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
   ctx.lineWidth = 1;
@@ -258,7 +258,7 @@ function drawTicker(ctx, ticker) {
 function shotInFlight(match) {
   const ball = match.ball;
   const shot = ball.shot;
-  if (!shot || ball.owner || match.time - shot.time > 2.5) return null;
+  if (!shot || ball.owner || ball.inNet || match.phase !== PHASE_PLAY || match.time - shot.time > 2.5) return null;
   const speed = Math.hypot(ball.vx, ball.vy, ball.vz);
   return { shot, speed, height: ball.z };
 }
