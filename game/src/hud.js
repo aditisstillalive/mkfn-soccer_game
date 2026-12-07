@@ -330,7 +330,9 @@ export function drawHud(ctx, match, view) {
   drawScoreboard(ctx, match, view.time);
   drawStatsStrip(ctx, match);
   drawRadar(ctx, match, view.controlled);
-  drawPlayerCard(ctx, match, view.controlled ?? match.ball.owner ?? null, view.charge);
+  // While a goal is celebrated the card belongs to the scorer.
+  const goal = match.phase === PHASE_GOAL && match.lastGoal && !match.lastGoal.ownGoal ? match.lastGoal.scorer : null;
+  drawPlayerCard(ctx, match, goal ?? view.controlled ?? match.ball.owner ?? null, goal ? null : view.charge);
   drawTicker(ctx, view.ticker);
   drawCaption(ctx, match);
   drawShotTelemetry(ctx, match);
